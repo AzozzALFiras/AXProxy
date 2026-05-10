@@ -1,0 +1,16 @@
+[Unit]
+Description=ProxyBot per-user mtg instance (port %i)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/proxybot/bin/mtg run /etc/proxybot/users/%i.toml
+Restart=on-failure
+RestartSec=3
+StandardOutput=append:/opt/proxybot/logs/mtg-%i.log
+StandardError=append:/opt/proxybot/logs/mtg-%i.log
+LimitNOFILE=65536
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

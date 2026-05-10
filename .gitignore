@@ -1,0 +1,37 @@
+# Local config (never commit secrets)
+.env
+*.env
+!.env.example
+/etc/
+
+# Build artifacts
+bot/bot
+bot/proxybot
+bot/cmd/*/proxybot
+bot/cmd/*/ruproxy
+*.exe
+
+# Go
+bot/vendor/
+*.test
+*.out
+
+# IDE / editors
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Local memory / scratch / state used during development
+memory/
+*.local.*
+
+# Generated / runtime
+*.log
+*.toml.local
+xray.priv
+xray.pub
+xray.short_id
+mtg.secret
+db.env

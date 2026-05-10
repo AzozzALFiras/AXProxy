@@ -1,0 +1,19 @@
+[Unit]
+Description=ProxyBot Telegram bot
+After=network-online.target postgresql.service proxybot-mtg.service proxybot-xray.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/proxybot/bin/proxybot
+EnvironmentFile=/etc/proxybot/bot.env
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=proxybot
+LimitNOFILE=1048576
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

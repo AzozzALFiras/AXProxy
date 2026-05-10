@@ -1,0 +1,19 @@
+[Unit]
+Description=ProxyBot shared MTProto FakeTLS proxy (mtg)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/proxybot/bin/mtg run /etc/proxybot/mtg.toml
+Restart=on-failure
+RestartSec=3
+StandardOutput=null
+StandardError=null
+LimitNOFILE=1048576
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/proxybot
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=ProxyBot XRay (VLESS+Reality)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/xray run -config /etc/proxybot/xray.json
+Restart=on-failure
+RestartSec=3
+StandardOutput=null
+StandardError=null
+LimitNOFILE=1048576
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
