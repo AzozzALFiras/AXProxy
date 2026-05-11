@@ -27,13 +27,16 @@ const (
 
 var ErrNoFreePort = errors.New("mtgmgr: no free port available in pool")
 
-// AllocatePort atomically reserves a free port from the pool and binds it to
-// subID. Uses SKIP LOCKED so concurrent allocations don't fight.
-func AllocatePort(ctx context.Context, subID int) (int, error) {
+// AllocatePort atomically reserves a free port from the pool. The caller
+// rebinds it to the real subscription id later (inside RedeemAndActivate).
+// We leave sub_id NULL here because the subscription row may not exist yet;
+// a NOT NULL/FK violation otherwise leaks "no free port available" errors
+// even when ports are available.
+func AllocatePort(ctx context.Context, _ int) (int, error) {
 	var port int
 	err := db.Pool.QueryRow(ctx, `
 		UPDATE port_pool
-		SET in_use = TRUE, sub_id = $1
+		SET in_use = TRUE
 		WHERE port = (
 			SELECT port FROM port_pool
 			WHERE in_use = FALSE
@@ -41,7 +44,7 @@ func AllocatePort(ctx context.Context, subID int) (int, error) {
 			FOR UPDATE SKIP LOCKED
 		)
 		RETURNING port
-	`, subID).Scan(&port)
+	`).Scan(&port)
 	if err != nil {
 		return 0, ErrNoFreePort
 	}

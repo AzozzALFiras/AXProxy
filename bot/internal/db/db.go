@@ -421,10 +421,12 @@ func RedeemAndActivate(ctx context.Context, code string, userID int64,
 		}
 		err = tx.QueryRow(ctx,
 			`SELECT id, user_id, COALESCE(code,''), plan_days, starts_at, expires_at, is_active,
-			        COALESCE(xray_uuid::text,''), COALESCE(xray_short_id,''), COALESCE(xray_email,'')
+			        COALESCE(xray_uuid::text,''), COALESCE(xray_short_id,''), COALESCE(xray_email,''),
+			        COALESCE(mtg_port,0), COALESCE(mtg_secret,'')
 			 FROM subscriptions WHERE id=$1`, existingID,
 		).Scan(&sub.ID, &sub.UserID, &sub.Code, &sub.PlanDays, &sub.StartsAt, &sub.ExpiresAt,
-			&sub.IsActive, &sub.XrayUUID, &sub.XrayShortID, &sub.XrayEmail)
+			&sub.IsActive, &sub.XrayUUID, &sub.XrayShortID, &sub.XrayEmail,
+			&sub.MTGPort, &sub.MTGSecret)
 		if err != nil {
 			return nil, false, err
 		}
@@ -478,7 +480,7 @@ func GetActiveSub(ctx context.Context, userID int64) (*Subscription, error) {
 		 WHERE user_id=$1 AND is_active=TRUE
 		 ORDER BY expires_at DESC LIMIT 1`, userID,
 	).Scan(&s.ID, &s.UserID, &s.Code, &s.PlanDays, &s.StartsAt, &s.ExpiresAt, &s.IsActive,
-		&s.XrayUUID, &s.XrayShortID, &s.XrayEmail)
+		&s.XrayUUID, &s.XrayShortID, &s.XrayEmail, &s.MTGPort, &s.MTGSecret)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

@@ -137,8 +137,44 @@ func (b *Bot) handleRedeem(ctx context.Context, c tele.Context, u *db.User, raw 
 		return err
 	}
 
-	// Auto-show connections after activation.
-	return b.showConfigsPicker(ctx, c, u)
+	// Send the MTProto link inline — that's what 90% of users actually need.
+	// We also append a small inline button so they can grab the Reality (full
+	// VPN) config if they want voice/video calls.
+	return b.sendActivatedLinks(ctx, c, u, sub)
+}
+
+// sendActivatedLinks emits one ready-to-tap MTProto link plus an inline button
+// that points to the Reality config. Designed so newly-activated users don't
+// have to navigate menus to find their proxy.
+func (b *Bot) sendActivatedLinks(ctx context.Context, c tele.Context, u *db.User, sub *db.Subscription) error {
+	secretB64 := mtgmgr.SecretToBase64(sub.MTGSecret)
+	if sub.MTGPort == 0 || secretB64 == "" {
+		return c.Send(i18n.T(u.Lang, "err_not_provisioned"), mainMenu(u.Lang, u.Role))
+	}
+
+	allDomains, err := db.ListActiveDomains(ctx)
+	if err != nil {
+		return err
+	}
+	chosen := pickPerUserDomains(allDomains, u.TgID)
+
+	var lines []string
+	for _, d := range chosen {
+		link := fmt.Sprintf("https://t.me/proxy?server=%s&port=%d&secret=%s",
+			d, sub.MTGPort, secretB64)
+		lines = append(lines, fmt.Sprintf("• <a href=\"%s\">%s</a>", link, d))
+	}
+	ipLink := fmt.Sprintf("https://t.me/proxy?server=%s&port=%d&secret=%s",
+		b.cfg.ServerIP, sub.MTGPort, secretB64)
+	lines = append(lines, fmt.Sprintf("\n🌐 <a href=\"%s\">IP: %s</a>", ipLink, b.cfg.ServerIP))
+
+	body := i18n.F(u.Lang, "mtproto_explain", strings.Join(lines, "\n"))
+
+	// Add a Reality button alongside the MTProto links.
+	rm := &tele.ReplyMarkup{}
+	rm.Inline(rm.Row(rm.Data(i18n.T(u.Lang, "config_reality"), "cfg_reality")))
+
+	return c.Send(body, rm, tele.ModeHTML, tele.NoPreview)
 }
 
 func (b *Bot) showStatus(ctx context.Context, c tele.Context, u *db.User) error {
